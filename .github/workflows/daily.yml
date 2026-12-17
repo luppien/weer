@@ -1,7 +1,7 @@
 name: Dagelijks bijwerken
 on:
   schedule:
-    - cron: "0 3 * * *"   # elke nacht om 00:01 UTC
+- cron: "1 0 * * *"   # elke dag om 00:01 UTC
   workflow_dispatch:       # ook handmatig te starten
 permissions:
   contents: write
