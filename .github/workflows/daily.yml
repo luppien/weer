@@ -1,10 +1,13 @@
 name: Dagelijks bijwerken
+
 on:
   schedule:
-- cron: "1 0 * * *"   # elke dag om 00:01 UTC
-  workflow_dispatch:       # ook handmatig te starten
+    - cron: "1 0 * * *" # elke dag om 00:01 UTC
+  workflow_dispatch: # ook handmatig te starten
+
 permissions:
   contents: write
+
 jobs:
   update:
     runs-on: ubuntu-latest
