@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Het weer op deze dag</title>
+<style>
+:root{--bg:#eef3f9;--card:#ffffffcc;--tx:#17202c;--mut:#627385;--line:#1b2a3a14;--hot:#e8553a;--cold:#2b86c5;--rain:#4f6fe0;--sh:0 8px 30px #1b2a3a14}
+@media (prefers-color-scheme:dark){:root{--bg:#0d131a;--card:#17212bcc;--tx:#e9eff6;--mut:#8fa1b4;--line:#ffffff14;--hot:#ff7a5a;--cold:#5bb8ee;--rain:#8aa4ff;--sh:0 8px 30px #0006}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx)}
+.hero{--g1:#4a90e2;--g2:#7fc4f5;color:#fff;padding:34px 20px 90px;background:linear-gradient(160deg,var(--g1),var(--g2));position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:#ffffff22}
+.wrap{max-width:900px;margin:0 auto;position:relative;z-index:1}
+h1{margin:0;font-size:clamp(1.6rem,5vw,2.4rem);letter-spacing:-.02em}
+.date{opacity:.9;margin:4px 0 18px;text-transform:capitalize}
+.now{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.icon{font-size:4.5rem;line-height:1}
+.temp{font-size:clamp(3.4rem,13vw,5.5rem);font-weight:800;line-height:1;letter-spacing:-.04em}
+.temp small{font-size:.38em;font-weight:600;opacity:.85;letter-spacing:0}
+.meta{opacity:.95;margin-top:6px}
+.pill{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:99px;background:#ffffff2e;font-weight:600}
+main.wrap{margin-top:-60px;padding:0 16px 30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:14px}
+.card{background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:18px 20px;box-shadow:var(--sh)}
+.card h2{margin:0 0 10px;font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;color:var(--mut)}
+.big{font-size:2.2rem;font-weight:800;letter-spacing:-.02em}
+.small{color:var(--mut);font-size:.88rem;margin-top:3px}
+.hot{color:var(--hot)}.cold{color:var(--cold)}.rain{color:var(--rain)}
+.wide{grid-column:1/-1}
+.thermo{position:relative;height:14px;border-radius:99px;background:linear-gradient(90deg,var(--cold),#9ad6a8 50%,var(--hot));margin:34px 4px 8px}
+.mark{position:absolute;top:-8px;width:4px;height:30px;border-radius:3px;background:var(--tx);transform:translateX(-2px)}
+.mark b{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:.75rem;white-space:nowrap}
+.mark.n{opacity:.45;height:22px;top:-4px}.mark.n b{top:26px}
+.ends{display:flex;justify-content:space-between;font-size:.85rem;color:var(--mut);margin-top:26px}
+.cloth{font-size:3rem;line-height:1.15}
+.cl-t{font-weight:700;margin-top:6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+svg{width:100%;height:auto;display:block}
+#status{padding:60px 20px;text-align:center;color:var(--mut)}
+footer{max-width:900px;margin:0 auto;padding:0 20px 30px;color:var(--mut);font-size:.78rem;line-height:1.5}
+a{color:inherit}
+</style>
+</head>
+<body>
+<header class="hero" id="hero">
+  <div class="wrap">
+    <h1>Het weer op deze dag</h1>
+    <div class="date" id="datum">De Bilt</div>
+    <div class="now" id="now" hidden>
+      <div class="icon" id="wicon"></div>
+      <div><div class="temp"><span id="fmax"></span> <small id="fmin"></small></div>
+      <div class="meta" id="fextra"></div><span class="pill" id="vsnorm"></span></div>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="status">Laden…</div>
+  <div id="app" hidden>
+    <div class="grid">
+      <div class="card wide"><h2>Waar zit vandaag tussen de records?</h2>
+        <div class="thermo" id="thermo"></div>
+        <div class="ends"><span class="cold" id="tl"></span><span class="hot" id="th"></span></div></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h2>🔥 Hoogste temperatuur ooit</h2><div class="big hot" id="rmax"></div><div class="small" id="rmaxy"></div></div>
+      <div class="card"><h2>🥶 Laagste temperatuur ooit</h2><div class="big cold" id="rmin"></div><div class="small" id="rminy"></div></div>
+      <div class="card"><h2>🌧️ Meeste regen op deze dag</h2><div class="big rain" id="rrain"></div><div class="small" id="rrainy"></div></div>
+    </div>
+    <div class="grid">
+      <div class="card wide"><h2>Lopend jaargemiddelde: 1 jan t/m vandaag, per jaar sinds 1950</h2>
+        <div id="chart"></div>
+        <div class="legend"><span><i style="background:var(--tx)"></i>Dit jaar</span><span><i style="background:var(--hot)"></i>Warmste jaar</span><span><i style="background:var(--cold)"></i>Koudste jaar</span><span id="avgtxt"></span></div></div>
+    </div>
+    <div class="grid">
+      <div class="card"><h2>Normaal voor deze dag</h2><div class="big" id="nmax"></div><div class="small" id="nmin"></div><div class="small">Gemiddelde 1991–2020 (±3 dagen)</div></div>
+      <div class="card"><h2>👗 Kledingadvies</h2><div class="cloth" id="cemoji"></div><div class="cl-t" id="ctext"></div><div class="small" id="cjoke"></div></div>
+    </div>
+  </div>
+</main>
+<footer>
+<span id="upd"></span> Locatie: De Bilt. Voorspelling en historie: Open-Meteo (modelgegevens, o.a. KNMI HARMONIE en ERA5-herberekening vanaf 1950). Dit zijn rasterdata en geen officiële stationsmetingen; records en normalen kunnen afwijken van
+<a href="https://www.knmi.nl" target="_blank" rel="noopener">knmi.nl</a> en <a href="https://www.weerstatistieken.nl" target="_blank" rel="noopener">weerstatistieken.nl</a>.
+</footer>
+<script>
+const $=id=>document.getElementById(id);
+const f1=x=>x==null?"–":x.toFixed(1).replace(".",",");
+function wx(c){if(c===0)return"☀️";if(c<=2)return"🌤️";if(c===3)return"☁️";if(c<=48)return"🌫️";if(c<=57)return"🌦️";if(c<=67)return"🌧️";if(c<=77)return"❄️";if(c<=82)return"🌧️";if(c<=86)return"🌨️";return"⛈️"}
+
+fetch("data.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error("data.json niet gevonden");return r.json()}).then(render)
+ .catch(e=>{$("status").textContent="Laden mislukt: "+e.message});
+
+function render(d){
+  const F=d.forecast,N=d.normal,R=d.records,Y=+d.date.slice(0,4);
+  const fmax=F.max,fmin=F.min,fr=F.rain,pp=F.rainChance,wind=F.wind;
+  $("datum").textContent=new Date(d.date+"T12:00:00").toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · De Bilt";
+  $("upd").textContent="Bijgewerkt op "+new Date(d.updated).toLocaleString("nl-NL",{dateStyle:"long",timeStyle:"short"})+".";
+  const hue=fmax<0?["#3b5f9e","#8fb3e8"]:fmax<10?["#3f7cc4","#86bfee"]:fmax<18?["#3a9a8f","#8fd3c0"]:fmax<25?["#e59a3a","#f6cf7a"]:["#e0533a","#f4a05a"];
+  $("hero").style.setProperty("--g1",hue[0]);$("hero").style.setProperty("--g2",hue[1]);
+  $("wicon").textContent=wx(F.code);
+  $("fmax").textContent=Math.round(fmax)+"°";$("fmin").textContent="/ "+Math.round(fmin)+"°";
+  $("fextra").textContent=`Neerslag ${f1(fr)} mm (kans ${pp??"–"}%) · wind max ${Math.round(wind)} km/u`;
+  const diff=fmax-N.max,ad=Math.abs(diff);
+  $("vsnorm").textContent=ad<1?"● Ongeveer normaal voor de datum":`${diff>0?"▲":"▼"} ${f1(ad)}° ${diff>0?"warmer":"kouder"} dan normaal`;
+  $("now").hidden=false;
+  $("rmax").textContent=f1(R.max)+"°";$("rmaxy").textContent="in "+R.maxYear;
+  $("rmin").textContent=f1(R.min)+"°";$("rminy").textContent="in "+R.minYear;
+  $("rrain").textContent=f1(R.rain)+" mm";$("rrainy").textContent="in "+R.rainYear;
+  $("nmax").textContent=f1(N.max)+"° max";$("nmin").textContent=f1(N.min)+"° min";
+  const lo=R.min,hi=R.max,pos=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));
+  $("tl").textContent=f1(lo)+"° ("+R.minYear+")";$("th").textContent=f1(hi)+"° ("+R.maxYear+")";
+  $("thermo").innerHTML=`<div class="mark n" style="left:${pos(N.max)}%"><b>normaal</b></div><div class="mark" style="left:${pos(fmax)}%"><b>vandaag ${f1(fmax)}°</b></div>`;
+  // Grafiek
+  const yrs=d.ytd.years,avg=d.ytd.avg,past=yrs.filter(x=>x[0]<Y),cur=yrs.find(x=>x[0]===Y);
+  const warm=past.reduce((p,q)=>q[1]>p[1]?q:p),cold=past.reduce((p,q)=>q[1]<p[1]?q:p);
+  $("avgtxt").textContent=`Gemiddelde 1991–2020: ${f1(avg)}°`;
+  const W=800,H=260,pl=40,pr=12,pt=14,pb=26,vals=yrs.map(x=>x[1]);
+  const mn=Math.floor(Math.min(...vals)-.5),mx=Math.ceil(Math.max(...vals)+.5),y0=yrs[0][0],y1=yrs[yrs.length-1][0];
+  const X=y=>pl+(y-y0)/(y1-y0)*(W-pl-pr),Yp=v=>pt+(1-(v-mn)/(mx-mn))*(H-pt-pb);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lopend jaargemiddelde per jaar">`;
+  for(let v=mn;v<=mx;v+=Math.max(1,Math.round((mx-mn)/5))) s+=`<line x1="${pl}" x2="${W-pr}" y1="${Yp(v)}" y2="${Yp(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Yp(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}°</text>`;
+  for(let y=Math.ceil(y0/10)*10;y<=y1;y+=10) s+=`<text x="${X(y)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">${y}</text>`;
+  s+=`<line x1="${pl}" x2="${W-pr}" y1="${Yp(avg)}" y2="${Yp(avg)}" stroke="var(--mut)" stroke-dasharray="5 4"/>`;
+  s+=`<polyline fill="none" stroke="var(--rain)" stroke-width="2" stroke-linejoin="round" points="${yrs.map(x=>X(x[0])+","+Yp(x[1])).join(" ")}"/>`;
+  const dot=(p,col)=>`<circle cx="${X(p[0])}" cy="${Yp(p[1])}" r="6" fill="${col}"><title>${p[0]}: ${f1(p[1])}°</title></circle>`;
+  $("chart").innerHTML=s+dot(warm,"var(--hot)")+dot(cold,"var(--cold)")+(cur?dot(cur,"var(--tx)"):"")+"</svg>";
+  // Kledingadvies
+  const feel=fmax-(wind>35?3:wind>25?1.5:0);let e,tx,j;
+  if(feel<2){e="🧥🧣🧤";tx="Winterjas, sjaal en handschoenen";j="Je neus is straks een ijspegel. Warme chocolademelk wacht thuis."}
+  else if(feel<8){e="🧥🧣";tx="Warme jas en een sjaal";j="Jas dicht, muts op: het is geen dag voor stoer doen."}
+  else if(feel<14){e="🧥👖";tx="Jas en lange broek";j="Lekker jaszakkenweer. Handen erin en gaan."}
+  else if(feel<19){e="👕🧶";tx="T-shirt met een vestje";j="Het vestje: de beste vriend van elke Nederlander."}
+  else if(feel<25){e="👕🩳";tx="T-shirt en korte broek";j="Kortebroekenweer! Vergeet de zonnebrand niet."}
+  else{e="🩳🕶️🧴";tx="Zo luchtig mogelijk, en smeren!";j="Hittealarm: drink water en zoek de schaduw."}
+  if(pp>=50||fr>=1){e+="☂️";tx+=" + paraplu of regenjas";j+=" En ja, het gaat regenen. Natuurlijk."}
+  if(wind>40){e+="💨";j+=" Het waait flink: hou je hoed vast."}
+  $("cemoji").textContent=e;$("ctext").textContent=tx;$("cjoke").textContent=j;
+  $("status").hidden=true;$("app").hidden=false;
+}
+</script>
+</body>
+</html>
